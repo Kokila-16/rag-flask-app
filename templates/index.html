@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Technical Docs RAG Assistant</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #ffffff;
+            color: #1f2937;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Left Sidebar */
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: #f0f2f6;
+            padding: 24px 18px;
+            border-right: 1px solid #e5e7eb;
+        }
+        .sidebar h3 {
+            margin: 0 0 12px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+        }
+        .sidebar p.help {
+            margin: 0 0 14px;
+            font-size: 13px;
+            color: #4b5563;
+            line-height: 1.4;
+        }
+        .dropzone {
+            border: 1.5px dashed #9ca3af;
+            border-radius: 8px;
+            background: #e8ecf2;
+            padding: 16px 12px;
+            text-align: center;
+            margin-bottom: 12px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .dropzone.dragover {
+            border-color: #ff4b4b;
+            background: #ffe8e8;
+        }
+        .dropzone-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+        .dropzone-sub {
+            font-size: 11px;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+        .browse-btn {
+            display: inline-block;
+            background: #ffffff;
+            color: #111827;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .browse-btn:hover { background: #f9fafb; }
+        input[type="file"] { display: none; }
+        .file-list {
+            font-size: 12px;
+            color: #374151;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .build-btn {
+            width: 100%;
+            background: #e5e7eb;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .build-btn.ready {
+            background: #ff4b4b;
+            color: #ffffff;
+            border-color: #ff4b4b;
+            font-weight: 600;
+        }
+
+        .section-divider {
+            margin: 24px 0 18px;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #1f2937;
+            margin-bottom: 6px;
+        }
+        .slider-val {
+            color: #ff4b4b;
+            font-weight: 600;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #ff4b4b;
+            cursor: pointer;
+        }
+
+        /* Main Area */
+        .main {
+            flex: 1;
+            padding: 40px 56px 28px;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+        }
+        .title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .title-row h1 {
+            margin: 0;
+            font-size: 36px;
+            font-weight: 700;
+            color: #111827;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            margin: 0 0 28px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .ask-heading {
+            margin: 0 0 6px;
+            font-size: 22px;
+            font-weight: 600;
+            color: #111827;
+        }
+        .example-text {
+            margin: 0 0 10px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+        input[type="text"].question-input {
+            width: 100%;
+            background: #f0f2f6;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 11px 14px;
+            font-size: 14px;
+            color: #111827;
+            margin-bottom: 14px;
+        }
+        input[type="text"].question-input:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #ff4b4b;
+        }
+
+        .ask-btn {
+            background: #ff4b4b;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .ask-btn:hover { background: #e03e3e; }
+
+        .alert-ok {
+            background: #dcfce7;
+            color: #166534;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .alert-err {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        .output-box {
+            margin-top: 24px;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 18px;
+        }
+        .output-box h4 {
+            margin: 0 0 10px;
+            font-size: 16px;
+        }
+        .answer-text {
+            white-space: pre-wrap;
+            line-height: 1.55;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+        details {
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: #ffffff;
+        }
+        summary {
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        pre {
+            white-space: pre-wrap;
+            font-family: inherit;
+            font-size: 12px;
+            color: #374151;
+            margin: 8px 0 0;
+        }
+
+        .footer-note {
+            margin-top: auto;
+            padding-top: 64px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid #e5e7eb; }
+            .main { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <form method="POST" enctype="multipart/form-data" id="buildForm">
+            <input type="hidden" name="action" value="build">
+            <h3>1. Add documents</h3>
+            <p class="help">Upload TXT, Markdown, Python or PDF files</p>
+
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-title">Drag and drop files here</div>
+                <div class="dropzone-sub">Limit 200MB per file • TXT, MD, PY, PDF</div>
+                <label class="browse-btn" for="documents">Browse files</label>
+                <input type="file" id="documents" name="documents" accept=".txt,.md,.py,.pdf" multiple>
+            </div>
+
+            <div class="file-list" id="fileList"></div>
+            <button type="submit" class="build-btn" id="buildBtn">Build / Refresh knowledge base</button>
+        </form>
+
+        <div class="section-divider">
+            <h3>2. Retrieval settings</h3>
+            <div class="slider-label">
+                <span>Number of chunks to retrieve</span>
+                <span class="slider-val" id="kValue">{{ top_k }}</span>
+            </div>
+            <input type="range" id="top_k_slider" min="1" max="8" value="{{ top_k }}">
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="title-row">
+            <span style="font-size: 32px;">📚</span>
+            <h1>AI Technical Documentation Assistant</h1>
+        </div>
+        <p class="subtitle">A beginner-friendly LLM + RAG application</p>
+
+        {% if status_msg %}<div class="alert-ok">{{ status_msg }}</div>{% endif %}
+        {% if error_msg %}<div class="alert-err">{{ error_msg }}</div>{% endif %}
+
+        <h2 class="ask-heading">Ask a question</h2>
+        <p class="example-text">Example: How does the application authenticate a user?</p>
+
+        <form method="POST" id="askForm">
+            <input type="hidden" name="action" value="ask">
+            <input type="hidden" name="top_k" id="top_k_hidden" value="{{ top_k }}">
+            <input
+                type="text"
+                class="question-input"
+                name="question"
+                value="{{ question }}"
+                placeholder=""
+                required
+            >
+            <button type="submit" class="ask-btn">Ask</button>
+        </form>
+
+        {% if answer %}
+        <div class="output-box">
+            <h4>Answer</h4>
+            <div class="answer-text">{{ answer }}</div>
+
+            <h4>Retrieved chunks</h4>
+            {% for item in results %}
+            <details>
+                <summary>{{ loop.index }}. {{ item.source }} (chunk {{ item.chunk_id }} · score {{ "%.3f"|format(item.score) }})</summary>
+                <pre>{{ item.text }}</pre>
+            </details>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="footer-note">
+            Learning prototype only: the role/access controls and enterprise security features from the original project are intentionally not included.
+        </div>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById("documents");
+        const dropzone = document.getElementById("dropzone");
+        const fileList = document.getElementById("fileList");
+        const buildBtn = document.getElementById("buildBtn");
+        const slider = document.getElementById("top_k_slider");
+        const kValue = document.getElementById("kValue");
+        const topKHidden = document.getElementById("top_k_hidden");
+
+        function updateFilesDisplay(files) {
+            if (!files || files.length === 0) {
+                fileList.textContent = "";
+                buildBtn.classList.remove("ready");
+                return;
+            }
+            const names = Array.from(files).map(f => f.name);
+            fileList.textContent = "Selected: " + names.join(", ");
+            buildBtn.classList.add("ready");
+        }
+
+        fileInput.addEventListener("change", () => updateFilesDisplay(fileInput.files));
+
+        ["dragenter", "dragover"].forEach(evt => {
+            dropzone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropzone.classList.add("dragover");
+            });
+        });
+
+        ["dragleave", "drop"].forEach(evt => {
+            dropzone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropzone.classList.remove("dragover");
+            });
+        });
+
+        dropzone.addEventListener("drop", e => {
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                updateFilesDisplay(fileInput.files);
+            }
+        });
+
+        slider.addEventListener("input", () => {
+            kValue.textContent = slider.value;
+            topKHidden.value = slider.value;
+        });
+    </script>
+</body>
+</html>
