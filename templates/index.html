@@ -13,15 +13,15 @@
       color: #111b21;
     }
     .chat-shell {
-      max-width: 920px;
-      margin: 24px auto;
+      max-width: 960px;
+      margin: 20px auto;
       background: #f8f9fa;
       border-radius: 12px;
       overflow: hidden;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 48px);
+      height: calc(100vh - 40px);
     }
     .chat-header {
       background: #075e54;
@@ -30,8 +30,17 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
     }
-    .chat-header h1 { font-size: 1.05rem; margin: 0; }
+    .chat-header h1 {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
     .clear-btn {
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
@@ -40,6 +49,45 @@
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
+    }
+    .upload-bar {
+      background: #f0f2f5;
+      border-bottom: 1px solid #d9dee2;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+    .upload-bar input[type="file"] {
+      max-width: 340px;
+    }
+    .build-btn {
+      background: #075e54;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .banner {
+      margin: 10px 16px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .banner.status {
+      background: #dcfce7;
+      color: #14532d;
+      border: 1px solid #86efac;
+    }
+    .banner.error {
+      background: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #fca5a5;
     }
     .chat-thread {
       flex: 1;
@@ -81,8 +129,16 @@
       border-radius: 8px;
       padding: 6px 10px;
     }
-    summary { cursor: pointer; font-weight: 600; color: #075e54; }
-    .chunk-item { margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #075e54;
+    }
+    .chunk-item {
+      margin-top: 6px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 6px;
+    }
     .chat-composer {
       display: flex;
       gap: 10px;
@@ -107,10 +163,10 @@
       background: #fff;
     }
     .send-btn {
-      background: #008069;
+      background: #dc2626;
       color: #fff;
       border: none;
-      padding: 11px 20px;
+      padding: 11px 22px;
       border-radius: 22px;
       font-weight: 600;
       cursor: pointer;
@@ -121,10 +177,26 @@
   <div class="chat-shell">
     <div class="chat-header">
       <h1>RAG Technical Assistant</h1>
-      <form action="{{ url_for('clear_chat') }}" method="post" style="margin:0;">
-        <button type="submit" class="clear-btn">Clear Chat</button>
-      </form>
+      <div class="header-actions">
+        <form action="{{ url_for('clear_chat') }}" method="post" style="margin:0;">
+          <button type="submit" class="clear-btn">Clear Chat</button>
+        </form>
+      </div>
     </div>
+
+    <form class="upload-bar" method="post" action="{{ url_for('index') }}" enctype="multipart/form-data">
+      <input type="hidden" name="action" value="build" />
+      <label for="documents"><strong>Index files:</strong></label>
+      <input id="documents" name="documents" type="file" multiple />
+      <button type="submit" class="build-btn">Build Index</button>
+    </form>
+
+    {% if status_msg %}
+      <div class="banner status">{{ status_msg }}</div>
+    {% endif %}
+    {% if error_msg %}
+      <div class="banner error">{{ error_msg }}</div>
+    {% endif %}
 
     <div class="chat-thread" id="chatThread">
       {% if not chat_history %}
@@ -141,8 +213,8 @@
               <summary>Retrieved chunks ({{ m.chunks|length }})</summary>
               {% for c in m.chunks %}
                 <div class="chunk-item">
-                  <strong>{{ loop.index }}. {{ c.source }}</strong> (chunk {{ c.chunk }} · score {{ c.score }})
-                  <div>{{ c.text }}</div>
+                  <strong>{{ loop.index }}. {{ c.source }}</strong>
+                  (chunk {{ c.chunk }} · score {{ c.score }})
                 </div>
               {% endfor %}
             </details>
@@ -153,17 +225,26 @@
     </div>
 
     <form class="chat-composer" method="post" action="{{ url_for('index') }}">
+      <input type="hidden" name="action" value="ask" />
       <label for="top_k" style="font-size:0.8rem;color:#54656f;">Top K</label>
-      <input id="top_k" name="top_k" type="number" min="1" max="8" value="{{ top_k }}" class="top-k-input" />
+      <input
+        id="top_k"
+        name="top_k"
+        type="number"
+        min="1"
+        max="8"
+        value="{{ top_k }}"
+        class="top-k-input"
+      />
       <input
         type="text"
         name="question"
         class="question-input"
-        placeholder="Type a question and press Enter..."
+        placeholder="Ask a question about the indexed docs..."
         autocomplete="off"
         required
       />
-      <button type="submit" class="send-btn">Send</button>
+      <button type="submit" class="send-btn">Ask</button>
     </form>
   </div>
 
