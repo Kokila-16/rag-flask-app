@@ -171,7 +171,9 @@ def generate_answer(question, retrieved, api_key):
             "Gemini took too long to respond and timed out. "
             "Please try again in a few seconds or with a shorter question."
         )
-    return f"Unable to generate an answer right now ({type(last_err).__name__}: {last_err}). Please try again."
+    return (
+        f"Unable to generate an answer right now "
+        f"({type(last_err).__name__}: {last_err}). Please try again."
     )
 
 def judge_answer(question, answer, context, reference_answer, api_key):
