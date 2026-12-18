@@ -1,376 +1,175 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Technical Docs RAG Assistant</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #ffffff;
-            color: #1f2937;
-            display: flex;
-            min-height: 100vh;
-        }
-
-        /* Left Sidebar */
-        .sidebar {
-            width: 280px;
-            min-width: 280px;
-            background: #f0f2f6;
-            padding: 24px 18px;
-            border-right: 1px solid #e5e7eb;
-        }
-        .sidebar h3 {
-            margin: 0 0 12px;
-            font-size: 16px;
-            font-weight: 600;
-            color: #111827;
-        }
-        .sidebar p.help {
-            margin: 0 0 14px;
-            font-size: 13px;
-            color: #4b5563;
-            line-height: 1.4;
-        }
-        .dropzone {
-            border: 1.5px dashed #9ca3af;
-            border-radius: 8px;
-            background: #e8ecf2;
-            padding: 16px 12px;
-            text-align: center;
-            margin-bottom: 12px;
-            transition: border-color 0.2s, background 0.2s;
-        }
-        .dropzone.dragover {
-            border-color: #ff4b4b;
-            background: #ffe8e8;
-        }
-        .dropzone-title {
-            font-size: 13px;
-            font-weight: 500;
-            color: #111827;
-            margin-bottom: 4px;
-        }
-        .dropzone-sub {
-            font-size: 11px;
-            color: #6b7280;
-            margin-bottom: 10px;
-        }
-        .browse-btn {
-            display: inline-block;
-            background: #ffffff;
-            color: #111827;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-        .browse-btn:hover { background: #f9fafb; }
-        input[type="file"] { display: none; }
-        .file-list {
-            font-size: 12px;
-            color: #374151;
-            margin-bottom: 10px;
-            word-break: break-word;
-        }
-
-        .build-btn {
-            width: 100%;
-            background: #e5e7eb;
-            color: #374151;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            padding: 9px 12px;
-            font-size: 13px;
-            cursor: pointer;
-        }
-        .build-btn.ready {
-            background: #ff4b4b;
-            color: #ffffff;
-            border-color: #ff4b4b;
-            font-weight: 600;
-        }
-
-        .section-divider {
-            margin: 24px 0 18px;
-        }
-        .slider-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 13px;
-            color: #1f2937;
-            margin-bottom: 6px;
-        }
-        .slider-val {
-            color: #ff4b4b;
-            font-weight: 600;
-        }
-        input[type="range"] {
-            width: 100%;
-            accent-color: #ff4b4b;
-            cursor: pointer;
-        }
-
-        /* Main Area */
-        .main {
-            flex: 1;
-            padding: 40px 56px 28px;
-            max-width: 960px;
-            display: flex;
-            flex-direction: column;
-        }
-        .title-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 6px;
-        }
-        .title-row h1 {
-            margin: 0;
-            font-size: 36px;
-            font-weight: 700;
-            color: #111827;
-            letter-spacing: -0.5px;
-        }
-        .subtitle {
-            margin: 0 0 28px;
-            font-size: 14px;
-            color: #6b7280;
-        }
-
-        .ask-heading {
-            margin: 0 0 6px;
-            font-size: 22px;
-            font-weight: 600;
-            color: #111827;
-        }
-        .example-text {
-            margin: 0 0 10px;
-            font-size: 13px;
-            color: #6b7280;
-        }
-        input[type="text"].question-input {
-            width: 100%;
-            background: #f0f2f6;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 11px 14px;
-            font-size: 14px;
-            color: #111827;
-            margin-bottom: 14px;
-        }
-        input[type="text"].question-input:focus {
-            outline: none;
-            background: #ffffff;
-            border-color: #ff4b4b;
-        }
-
-        .ask-btn {
-            background: #ff4b4b;
-            color: #ffffff;
-            border: none;
-            border-radius: 8px;
-            padding: 8px 18px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-        .ask-btn:hover { background: #e03e3e; }
-
-        .alert-ok {
-            background: #dcfce7;
-            color: #166534;
-            padding: 10px 14px;
-            border-radius: 6px;
-            font-size: 13px;
-            margin-bottom: 16px;
-        }
-        .alert-err {
-            background: #fee2e2;
-            color: #991b1b;
-            padding: 10px 14px;
-            border-radius: 6px;
-            font-size: 13px;
-            margin-bottom: 16px;
-        }
-
-        .output-box {
-            margin-top: 24px;
-            background: #f8fafc;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 18px;
-        }
-        .output-box h4 {
-            margin: 0 0 10px;
-            font-size: 16px;
-        }
-        .answer-text {
-            white-space: pre-wrap;
-            line-height: 1.55;
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-        details {
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            padding: 8px 12px;
-            margin-bottom: 8px;
-            background: #ffffff;
-        }
-        summary {
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        pre {
-            white-space: pre-wrap;
-            font-family: inherit;
-            font-size: 12px;
-            color: #374151;
-            margin: 8px 0 0;
-        }
-
-        .footer-note {
-            margin-top: auto;
-            padding-top: 64px;
-            font-size: 12px;
-            color: #9ca3af;
-        }
-
-        @media (max-width: 768px) {
-            body { flex-direction: column; }
-            .sidebar { width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid #e5e7eb; }
-            .main { padding: 24px 20px; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Docs RAG Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #efeae2;
+      color: #111b21;
+    }
+    .chat-shell {
+      max-width: 920px;
+      margin: 24px auto;
+      background: #f8f9fa;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 48px);
+    }
+    .chat-header {
+      background: #075e54;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-header h1 { font-size: 1.05rem; margin: 0; }
+    .clear-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .chat-thread {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #efeae2;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #d9fdd3;
+      border-bottom-right-radius: 3px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: #ffffff;
+      border-bottom-left-radius: 3px;
+    }
+    .meta {
+      font-size: 0.72rem;
+      color: #667781;
+      margin-top: 6px;
+      text-align: right;
+    }
+    details {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      background: #f4f6f8;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    summary { cursor: pointer; font-weight: 600; color: #075e54; }
+    .chunk-item { margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+    .chat-composer {
+      display: flex;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #f0f2f5;
+      border-top: 1px solid #d9dee2;
+      align-items: center;
+    }
+    .top-k-input {
+      width: 72px;
+      padding: 10px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .question-input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 22px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .send-btn {
+      background: #008069;
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 22px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-    <aside class="sidebar">
-        <form method="POST" enctype="multipart/form-data" id="buildForm">
-            <input type="hidden" name="action" value="build">
-            <h3>1. Add documents</h3>
-            <p class="help">Upload TXT, Markdown, Python or PDF files</p>
+  <div class="chat-shell">
+    <div class="chat-header">
+      <h1>RAG Technical Assistant</h1>
+      <form action="{{ url_for('clear_chat') }}" method="post" style="margin:0;">
+        <button type="submit" class="clear-btn">Clear Chat</button>
+      </form>
+    </div>
 
-            <div class="dropzone" id="dropzone">
-                <div class="dropzone-title">Drag and drop files here</div>
-                <div class="dropzone-sub">Limit 200MB per file • TXT, MD, PY, PDF</div>
-                <label class="browse-btn" for="documents">Browse files</label>
-                <input type="file" id="documents" name="documents" accept=".txt,.md,.py,.pdf" multiple>
-            </div>
-
-            <div class="file-list" id="fileList"></div>
-            <button type="submit" class="build-btn" id="buildBtn">Build / Refresh knowledge base</button>
-        </form>
-
-        <div class="section-divider">
-            <h3>2. Retrieval settings</h3>
-            <div class="slider-label">
-                <span>Number of chunks to retrieve</span>
-                <span class="slider-val" id="kValue">{{ top_k }}</span>
-            </div>
-            <input type="range" id="top_k_slider" min="1" max="8" value="{{ top_k }}">
+    <div class="chat-thread" id="chatThread">
+      {% if not chat_history %}
+        <div class="msg assistant">
+          Ask a question about your indexed files. All previous questions and answers will stay visible here like a chat.
         </div>
-    </aside>
+      {% endif %}
 
-    <main class="main">
-        <div class="title-row">
-            <span style="font-size: 32px;">📚</span>
-            <h1>AI Technical Documentation Assistant</h1>
-        </div>
-        <p class="subtitle">A beginner-friendly LLM + RAG application</p>
-
-        {% if status_msg %}<div class="alert-ok">{{ status_msg }}</div>{% endif %}
-        {% if error_msg %}<div class="alert-err">{{ error_msg }}</div>{% endif %}
-
-        <h2 class="ask-heading">Ask a question</h2>
-        <p class="example-text">Example: How does the application authenticate a user?</p>
-
-        <form method="POST" id="askForm">
-            <input type="hidden" name="action" value="ask">
-            <input type="hidden" name="top_k" id="top_k_hidden" value="{{ top_k }}">
-            <input
-                type="text"
-                class="question-input"
-                name="question"
-                value="{{ question }}"
-                placeholder=""
-                required
-            >
-            <button type="submit" class="ask-btn">Ask</button>
-        </form>
-
-        {% if answer %}
-        <div class="output-box">
-            <h4>Answer</h4>
-            <div class="answer-text">{{ answer }}</div>
-
-            <h4>Retrieved chunks</h4>
-            {% for item in results %}
+      {% for m in chat_history %}
+        <div class="msg {{ m.role }}">
+          <div>{{ m.text }}</div>
+          {% if m.role == "assistant" and m.chunks %}
             <details>
-                <summary>{{ loop.index }}. {{ item.source }} (chunk {{ item.chunk_id }} · score {{ "%.3f"|format(item.score) }})</summary>
-                <pre>{{ item.text }}</pre>
+              <summary>Retrieved chunks ({{ m.chunks|length }})</summary>
+              {% for c in m.chunks %}
+                <div class="chunk-item">
+                  <strong>{{ loop.index }}. {{ c.source }}</strong> (chunk {{ c.chunk }} · score {{ c.score }})
+                  <div>{{ c.text }}</div>
+                </div>
+              {% endfor %}
             </details>
-            {% endfor %}
+          {% endif %}
+          <div class="meta">{{ m.time }}</div>
         </div>
-        {% endif %}
+      {% endfor %}
+    </div>
 
-        <div class="footer-note">
-            Learning prototype only: the role/access controls and enterprise security features from the original project are intentionally not included.
-        </div>
-    </main>
+    <form class="chat-composer" method="post" action="{{ url_for('index') }}">
+      <label for="top_k" style="font-size:0.8rem;color:#54656f;">Top K</label>
+      <input id="top_k" name="top_k" type="number" min="1" max="8" value="{{ top_k }}" class="top-k-input" />
+      <input
+        type="text"
+        name="question"
+        class="question-input"
+        placeholder="Type a question and press Enter..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="send-btn">Send</button>
+    </form>
+  </div>
 
-    <script>
-        const fileInput = document.getElementById("documents");
-        const dropzone = document.getElementById("dropzone");
-        const fileList = document.getElementById("fileList");
-        const buildBtn = document.getElementById("buildBtn");
-        const slider = document.getElementById("top_k_slider");
-        const kValue = document.getElementById("kValue");
-        const topKHidden = document.getElementById("top_k_hidden");
-
-        function updateFilesDisplay(files) {
-            if (!files || files.length === 0) {
-                fileList.textContent = "";
-                buildBtn.classList.remove("ready");
-                return;
-            }
-            const names = Array.from(files).map(f => f.name);
-            fileList.textContent = "Selected: " + names.join(", ");
-            buildBtn.classList.add("ready");
-        }
-
-        fileInput.addEventListener("change", () => updateFilesDisplay(fileInput.files));
-
-        ["dragenter", "dragover"].forEach(evt => {
-            dropzone.addEventListener(evt, e => {
-                e.preventDefault();
-                dropzone.classList.add("dragover");
-            });
-        });
-
-        ["dragleave", "drop"].forEach(evt => {
-            dropzone.addEventListener(evt, e => {
-                e.preventDefault();
-                dropzone.classList.remove("dragover");
-            });
-        });
-
-        dropzone.addEventListener("drop", e => {
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                fileInput.files = e.dataTransfer.files;
-                updateFilesDisplay(fileInput.files);
-            }
-        });
-
-        slider.addEventListener("input", () => {
-            kValue.textContent = slider.value;
-            topKHidden.value = slider.value;
-        });
-    </script>
+  <script>
+    const thread = document.getElementById("chatThread");
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  </script>
 </body>
 </html>
