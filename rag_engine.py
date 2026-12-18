@@ -14,9 +14,8 @@ STORE = Path("vector_store")
 INDEX_FILE = STORE / "index.faiss"
 CHUNKS_FILE = STORE / "chunks.json"
 EMBED_MODEL = "gemini-embedding-001"
-CHAT_MODEL = "gemini-3.8-flash"
-FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
-
+CHAT_MODEL = "gemini-2.5-flash"
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
 
 class JudgeResult(BaseModel):
     correctness_score: float = Field(ge=0.0, le=1.0)
