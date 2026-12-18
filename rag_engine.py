@@ -128,7 +128,7 @@ def generate_answer(question, retrieved, api_key):
     for r in retrieved:
         source = r.get("source", "unknown")
         chunk = r.get("chunk", r.get("chunk_id", r.get("chunk_index", "?")))
-        header = f""
+        header = f"[Source: {source}, Chunk: {chunk}]"
         formatted_chunks.append(f"{header}\n{r.get('text', '')}")
     context = "\n\n".join(formatted_chunks)
     
