@@ -1,5 +1,6 @@
 import io
 import json
+import time
 from pathlib import Path
 
 import faiss
@@ -16,7 +17,19 @@ CHUNKS_FILE = STORE / "chunks.json"
 
 EMBED_MODEL = "gemini-embedding-001"
 CHAT_MODEL = "gemini-3.8-flash"
-FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+
+RETRY_MARKERS = (
+    "404",
+    "not_found",
+    "503",
+    "unavailable",
+    "504",
+    "deadline_exceeded",
+    "429",
+    "quota",
+    "resource_exhausted",
+)
 
 
 class JudgeResult(BaseModel):
@@ -158,7 +171,7 @@ def generate_answer(question, retrieved, api_key, history=None):
     )
 
     last_err = None
-    for model_name in FALLBACK_MODELS:
+    for attempt, model_name in enumerate(FALLBACK_MODELS):
         try:
             response = client.models.generate_content(
                 model=model_name,
@@ -174,18 +187,21 @@ def generate_answer(question, retrieved, api_key, history=None):
         except Exception as exc:
             last_err = exc
             err_msg = str(exc).lower()
-            if any(k in err_msg for k in ("404", "not_found", "504", "deadline_exceeded", "429", "quota", "resource_exhausted")):
+            if any(marker in err_msg for marker in RETRY_MARKERS):
+                time.sleep(1.5 * (attempt + 1))
                 continue
             break
 
     return (
-        f"Unable to generate an answer right now ({type(last_err).__name__}: {last_err})."
-        if last_err is not None
-        else "Gemini took too long to respond and timed out. Please try again."
+        "Gemini took too long to respond and timed out. "
+        "Please try again in a few seconds or with a shorter question."
+        if last_err is None
+        else f"Unable to generate an answer right now ({type(last_err).__name__}). Please try again."
     )
 
 
 def judge_answer(question, answer, context, reference_answer, api_key):
+    """Basic LLM-as-judge: returns 0-1 scores with short explanations."""
     client = genai.Client(api_key=api_key)
     prompt = (
         "Evaluate the answer using the supplied context and reference answer.\n"
