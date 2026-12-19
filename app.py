@@ -1,8 +1,10 @@
-from datetime import datetime
 import os
+from datetime import datetime
 from pathlib import Path
+
 from dotenv import load_dotenv
 from flask import Flask, redirect, render_template, request, session, url_for
+
 from rag_engine import build_index, generate_answer, load_index, retrieve
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,43 +25,43 @@ class UploadedFileWrapper:
 
 
 def _compact_chunks(results):
-    compact = []
-    for r in results or []:
-        if isinstance(r, dict):
-            compact.append(
-                {
-                    "source": r.get("source", "unknown"),
-                    "chunk": r.get("chunk", r.get("chunk_id", r.get("chunk_index", 0))),
-                    "score": round(float(r.get("score", 0.0)), 3),
-                }
-            )
-    return compact
+    return [
+        {
+            "source": r.get("source", "unknown"),
+            "chunk": r.get("chunk_id", r.get("chunk", "?")),
+            "score": float(r.get("score", 0.0)),
+        }
+        for r in results
+    ]
 
 
 @app.route("/", methods=["GET", "POST"])
 def index():
+    answer = None
+    results = []
+    status_msg = None
+    error_msg = None
+    question = ""
+
     chat_history = session.get("chat_history", [])
-    status_msg = session.pop("status_msg", None)
-    error_msg = session.pop("error_msg", None)
     top_k = int(session.get("top_k", 4))
 
     if not API_KEY:
-        error_msg = "Add GEMINI_API_KEY to your .env file first."
+        error_msg = "Add GEMINI_API_KEY to your environment or .env file first."
     elif request.method == "POST":
         action = request.form.get("action")
 
         if action == "build":
             files = [f for f in request.files.getlist("documents") if f and f.filename]
             if not files:
-                session["error_msg"] = "Please choose at least one file."
+                error_msg = "Please choose at least one file."
             else:
                 try:
                     wrapped = [UploadedFileWrapper(f) for f in files]
                     count = build_index(wrapped, API_KEY)
-                    session["status_msg"] = f"Indexed {count} chunks from {len(files)} file(s)."
+                    status_msg = f"Indexed {count} chunks from {len(files)} file(s)."
                 except Exception as exc:
-                    session["error_msg"] = f"Build error: {exc}"
-            return redirect(url_for("index"))
+                    error_msg = f"Build error: {exc}"
 
         elif action == "ask":
             question = request.form.get("question", "").strip()
@@ -70,57 +72,42 @@ def index():
             session["top_k"] = top_k
 
             if not question:
-                session["error_msg"] = "Please enter a question."
+                error_msg = "Please enter a question."
             else:
-                now = datetime.now().strftime("%H:%M")
                 try:
                     store = load_index()
                     results = retrieve(question, store, API_KEY, top_k=top_k)
-                    llm_history = [
-                        {"role": m["role"], "text": m["text"]}
-                        for m in chat_history[-6:]
-                    ]
                     answer = generate_answer(
                         question,
                         results,
                         API_KEY,
-                        history=llm_history,
+                        history=chat_history,
                     )
-
-                    chat_history.append({"role": "user", "text": question, "time": now})
-                    chat_history.append(
-                        {
-                            "role": "assistant",
-                            "text": answer,
-                            "time": now,
-                            "chunks": _compact_chunks(results),
-                        }
-                    )
-                    session["chat_history"] = chat_history[-30:]
+                    now_str = datetime.now().strftime("%H:%M")
+                    chat_history.append({"role": "user", "text": question, "time": now_str})
+                    chat_history.append({
+                        "role": "assistant",
+                        "text": answer,
+                        "chunks": _compact_chunks(results),
+                        "time": now_str,
+                    })
+                    chat_history = chat_history[-20:]
+                    session["chat_history"] = chat_history
                     session.modified = True
+                    question = ""
                 except FileNotFoundError:
-                    session["error_msg"] = "Build the knowledge base first."
+                    error_msg = "Build the knowledge base first."
                 except Exception as exc:
-                    session["error_msg"] = f"Answer error: {exc}"
-            return redirect(url_for("index"))
-
-    last_assistant = next(
-        (m for m in reversed(chat_history) if m.get("role") == "assistant"),
-        None,
-    )
-    last_user = next(
-        (m for m in reversed(chat_history) if m.get("role") == "user"),
-        None,
-    )
+                    error_msg = f"Answer error: {exc}"
 
     return render_template(
         "index.html",
+        answer=answer,
+        results=results,
         chat_history=chat_history,
-        answer=last_assistant["text"] if last_assistant else None,
-        results=last_assistant.get("chunks", []) if last_assistant else [],
         status_msg=status_msg,
         error_msg=error_msg,
-        question=last_user["text"] if last_user else "",
+        question=question,
         top_k=top_k,
     )
 
@@ -128,8 +115,6 @@ def index():
 @app.route("/clear", methods=["POST"])
 def clear_chat():
     session.pop("chat_history", None)
-    session.pop("status_msg", None)
-    session.pop("error_msg", None)
     return redirect(url_for("index"))
 
 
