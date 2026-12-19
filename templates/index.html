@@ -169,6 +169,11 @@
             border-color: #ff4b4b;
         }
 
+        .ask-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
         .ask-btn {
             background: #ff4b4b;
             color: #ffffff;
@@ -180,6 +185,17 @@
             cursor: pointer;
         }
         .ask-btn:hover { background: #e03e3e; }
+        .clear-btn {
+            background: #ffffff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .clear-btn:hover { background: #f3f4f6; }
 
         .alert-ok {
             background: #dcfce7;
@@ -344,7 +360,10 @@
                 placeholder=""
                 required
             >
-            <button type="submit" class="ask-btn">Ask</button>
+            <div class="ask-actions">
+                <button type="submit" class="ask-btn">Ask</button>
+                <button type="submit" formaction="{{ url_for('clear_chat') }}" formnovalidate class="clear-btn">Clear chat</button>
+            </div>
         </form>
 
         <div class="chat-thread" id="chatThread">
@@ -429,3 +448,4 @@
     </script>
 </body>
 </html>
+```[cite: 11]
